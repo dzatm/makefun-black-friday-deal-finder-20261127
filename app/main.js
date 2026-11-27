@@ -1,6 +1,7 @@
-// Doorbuster Board — Black Friday Deal Finder 2026.
-// A tiny hash-routed app over the static dataset in data.js. No network, no storage:
-// filters live in memory, every deal links out to its store.
+// Doorbuster Board v2 — Black Friday Deal Finder 2026.
+// Hash-routed static app over data.js: no network, no storage, filters in memory.
+// Revision goal: every deal card shows product, store, sale vs usual price,
+// discount, store link, check date and an honest verdict at a glance.
 
 import { DEALS, STORES, CATEGORIES, CHECKED_ON, discountPct, saved } from './data.js';
 
@@ -16,6 +17,26 @@ const esc = (s) =>
 const byId = new Map(DEALS.map((d) => [d.id, d]));
 const storeNames = [...new Set(DEALS.map((d) => d.store))].sort();
 
+// Honest verdict from the two prices the store itself showed: how deep the cut
+// is versus the usual price on the same listing. No invented price history.
+function verdictTier(d) {
+  const pct = discountPct(d);
+  if (pct >= 55) return { cls: 'hot', label: 'Doorbuster grade' };
+  if (pct >= 40) return { cls: 'strong', label: 'Strong deal' };
+  if (pct >= 25) return { cls: 'solid', label: 'Solid deal' };
+  return { cls: 'modest', label: 'Modest cut' };
+}
+
+function verdictText(d) {
+  const pct = discountPct(d);
+  const tier = verdictTier(d);
+  const why = `Why: ${pct}% off the usual price shown at ${d.store} (${money(d.sale)} vs ${money(d.usual)}), checked ${CHECKED_ON}.`;
+  if (tier.cls === 'hot') return { head: 'Doorbuster-grade.', body: `At ${pct}% off, this is the kind of cut that sells out first — if you want it, do not wait for Cyber Monday.`, why };
+  if (tier.cls === 'strong') return { head: 'Strong deal.', body: `${pct}% off a current product is well past the usual 15-25% holiday noise. Worth acting on during Black Friday week.`, why };
+  if (tier.cls === 'solid') return { head: 'Solid deal.', body: `${pct}% off is a real saving on a current model, not a clearance trick. Compare the exact configuration before ordering.`, why };
+  return { head: 'Modest cut.', body: `${pct}% off is honest but not huge — the value here is the product itself, not the markdown. Buy it if you need it, skip it if you do not.`, why };
+}
+
 // Ticker: the ten steepest drops, scrolling.
 (function ticker() {
   const top = [...DEALS].sort((a, b) => discountPct(b) - discountPct(a)).slice(0, 10);
@@ -29,13 +50,12 @@ const storeNames = [...new Set(DEALS.map((d) => d.store))].sort();
 
 function card(d) {
   const pct = discountPct(d);
-  const mono = d.name.replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const tier = verdictTier(d);
   return `
   <article class="card">
-    <div class="ribbon">-${pct}%</div>
     <div class="card-tile">
       <span class="tile-cat">${esc(d.cat)}</span>
-      <span class="tile-mono" aria-hidden="true">${esc(mono)}</span>
+      <span class="off-badge">-${pct}% OFF</span>
     </div>
     <div class="card-body">
       <div class="card-store">${esc(d.store)} &middot; ends ${esc(d.ends)}</div>
@@ -45,7 +65,8 @@ function card(d) {
         <span class="price-usual">${money(d.usual)}</span>
         <span class="price-save">save ${money(saved(d))}</span>
       </div>
-      <div class="card-meta">checked ${CHECKED_ON}</div>
+      <span class="verdict-pill ${tier.cls}">${tier.label} &middot; -${pct}%</span>
+      <div class="card-meta">Checked ${CHECKED_ON} &middot; <span class="src">Source: ${esc(d.store)}</span> &middot; ends ${esc(d.ends)}</div>
       <div class="card-actions">
         <a class="btn solid" href="${d.url}" target="_blank" rel="noopener">View at ${esc(d.store)}</a>
         <a class="btn" href="#/deal/${d.id}">Details</a>
@@ -63,9 +84,8 @@ function statsRow() {
     <div class="stat"><div class="num">${DEALS.length}</div><div class="lbl">Real deals tracked</div></div>
     <div class="stat"><div class="num">${storeNames.length}</div><div class="lbl">Stores checked</div></div>
     <div class="stat"><div class="num">${avgPct}%</div><div class="lbl">Average discount</div></div>
-    <div class="stat"><div class="num">${money(totalSaved)}</div><div class="lbl">Saved if you bought it all</div></div>
-  </div>
-  <p class="result-count">Steepest single drop on the board: <b>-${best}%</b> &middot; every price checked <b>${CHECKED_ON}</b></p>`;
+    <div class="stat"><div class="num">-${best}%</div><div class="lbl">Steepest drop &middot; ${money(totalSaved)} saved in all</div></div>
+  </div>`;
 }
 
 // ---------- home ----------
@@ -74,7 +94,7 @@ const filters = { q: '', store: 'all', cat: 'all', minPct: 0, maxPrice: 2600, so
 
 function applyFilters() {
   const q = filters.q.trim().toLowerCase();
-  let list = DEALS.filter((d) => {
+  const list = DEALS.filter((d) => {
     if (filters.store !== 'all' && d.store !== filters.store) return false;
     if (filters.cat !== 'all' && d.cat !== filters.cat) return false;
     if (discountPct(d) < filters.minPct) return false;
@@ -103,8 +123,8 @@ function homeView() {
     .join('');
   app.innerHTML = `
   <section class="hero">
-    <h1>Real Black Friday deals.<br><span class="hl">Checked today.</span></h1>
-    <p class="lede">${DEALS.length} live Black Friday 2026 offers across ${storeNames.length} stores — each one found and price-checked on ${CHECKED_ON}, with the sale price, the usual price, the store link and the day the offer ends. No filler, no expired doorbusters.</p>
+    <h1>${DEALS.length} real Black Friday deals. <span class="hl">Checked today.</span></h1>
+    <p class="lede">Live Black Friday 2026 offers across ${storeNames.length} stores — each found and price-checked on ${CHECKED_ON}, with sale price, usual price, store link and end date. Sorted biggest % off first.</p>
     ${statsRow()}
   </section>
   <form class="toolbar" id="toolbar">
@@ -144,7 +164,7 @@ function homeView() {
   const count = document.getElementById('result-count');
   const render = () => {
     const list = applyFilters();
-    count.innerHTML = `Showing <b>${list.length}</b> of ${DEALS.length} deals`;
+    count.innerHTML = `Showing <b>${list.length}</b> of ${DEALS.length} deals &middot; every price checked <b>${CHECKED_ON}</b>`;
     grid.innerHTML = list.length
       ? list.map(card).join('')
       : '<div class="empty">No deals match those filters. Loosen the discount or price slider — Black Friday is generous, but not that generous.</div>';
@@ -176,14 +196,6 @@ function homeView() {
 
 // ---------- deal detail ----------
 
-function verdictFor(d) {
-  const pct = discountPct(d);
-  if (pct >= 55) return `<b>Doorbuster-grade.</b> At ${pct}% off, this is the kind of cut that sells out first — if you want it, do not wait for Cyber Monday.`;
-  if (pct >= 40) return `<b>Strong deal.</b> ${pct}% off a current product is well past the usual 15-25% holiday noise. Worth acting on during Black Friday week.`;
-  if (pct >= 25) return `<b>Solid deal.</b> ${pct}% off is a real saving on a current model, not a clearance trick. Compare the exact configuration before ordering.`;
-  return `<b>Modest cut.</b> ${pct}% off is honest but not huge — the value here is the product itself, not the markdown. Buy it if you need it, skip it if you do not.`;
-}
-
 function dealView(id) {
   const d = byId.get(id);
   if (!d) {
@@ -191,6 +203,8 @@ function dealView(id) {
     return;
   }
   const pct = discountPct(d);
+  const tier = verdictTier(d);
+  const v = verdictText(d);
   const storeInfo = STORES.find((s) => s.name === d.store);
   const related = DEALS.filter((x) => x.cat === d.cat && x.id !== d.id).slice(0, 3);
   app.innerHTML = `
@@ -200,7 +214,7 @@ function dealView(id) {
       <div class="card-store">${esc(d.cat)} &middot; ${esc(d.store)} &middot; offer ends ${esc(d.ends)}</div>
       <h1>${esc(d.name)}</h1>
       <p class="blurb">${esc(d.blurb)}</p>
-      <div class="verdict">${verdictFor(d)}</div>
+      <div class="verdict"><span class="verdict-pill ${tier.cls}">${tier.label} &middot; -${pct}%</span><br><b>${v.head}</b> ${v.body}<span class="why">${v.why}</span></div>
       <table class="kv">
         <tr><th>Sale price</th><td>${money(d.sale)}</td></tr>
         <tr><th>Usual price</th><td>${money(d.usual)}</td></tr>
@@ -208,13 +222,14 @@ function dealView(id) {
         <tr><th>Store</th><td>${esc(d.store)}</td></tr>
         <tr><th>Offer ends</th><td>${esc(d.ends)}, 2026</td></tr>
         <tr><th>Price checked</th><td>${CHECKED_ON}</td></tr>
+        <tr><th>Price source</th><td>${esc(d.store)} listing, checked ${CHECKED_ON}</td></tr>
         ${storeInfo ? `<tr><th>Store sale window</th><td>${esc(storeInfo.window)}</td></tr>` : ''}
       </table>
       <div class="taglist">${d.tags.map((t) => `<span>#${esc(t)}</span>`).join('')}</div>
       ${related.length ? `<h2 class="section">More in ${esc(d.cat)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${related.map(card).join('')}</div>` : ''}
     </div>
     <aside class="buybox">
-      <div class="card-store">Black Friday price</div>
+      <div class="card-store">Black Friday price &middot; -${pct}% OFF</div>
       <div class="price-row" style="margin-top:8px">
         <span class="price-tag">${money(d.sale)}</span>
         <span class="price-usual">${money(d.usual)}</span>
@@ -225,7 +240,7 @@ function dealView(id) {
         <div class="pricebar-labels"><span>sale ${money(d.sale)}</span><span>usual ${money(d.usual)}</span></div>
       </div>
       <p style="margin:12px 0"><a class="btn solid" href="${d.url}" target="_blank" rel="noopener" style="width:100%;text-align:center">View deal at ${esc(d.store)}</a></p>
-      <p class="card-meta">Checked ${CHECKED_ON}. Prices can change or sell out — confirm at the store. Ends ${esc(d.ends)}.</p>
+      <p class="card-meta">Checked ${CHECKED_ON} &middot; Source: ${esc(d.store)}. Prices can change or sell out — confirm at the store. Ends ${esc(d.ends)}.</p>
     </aside>
   </div>`;
 }
@@ -235,24 +250,26 @@ function dealView(id) {
 function topView() {
   const ranked = [...DEALS].sort((a, b) => discountPct(b) - discountPct(a) || saved(b) - saved(a));
   const rows = ranked
-    .map(
-      (d, i) => `<tr>
+    .map((d, i) => {
+      const tier = verdictTier(d);
+      return `<tr>
         <td class="rank-no">${i + 1}</td>
-        <td><a href="#/deal/${d.id}">${esc(d.name)}</a><br><span class="card-meta">${esc(d.store)} &middot; ${esc(d.cat)} &middot; ends ${esc(d.ends)}</span></td>
+        <td><a href="#/deal/${d.id}">${esc(d.name)}</a><br><span class="card-meta">${esc(d.store)} &middot; ${esc(d.cat)} &middot; ends ${esc(d.ends)} &middot; checked ${CHECKED_ON}</span></td>
         <td class="num">${money(d.sale)}</td>
         <td class="num" style="color:var(--ink-dim);text-decoration:line-through">${money(d.usual)}</td>
         <td class="num" style="color:var(--good);font-weight:700">${money(saved(d))}</td>
         <td class="num"><span class="pct-badge">-${discountPct(d)}%</span></td>
-      </tr>`,
-    )
+        <td><span class="verdict-pill ${tier.cls}">${tier.label}</span></td>
+      </tr>`;
+    })
     .join('');
   app.innerHTML = `
   <section class="hero">
-    <h1>Biggest <span class="hl">drops</span></h1>
-    <p class="lede">Every deal on the board, ranked by percentage off the usual price. Percentage is not everything — a 60% cut on a $60 streamer saves less than 25% off a $1,300 laptop — so the dollars saved ride along in the table.</p>
+    <h1>Biggest <span class="hl">drops</span> — all ${DEALS.length} ranked</h1>
+    <p class="lede">Every deal ranked by percentage off the usual price, with dollars saved and an honest verdict beside each. Percentage is not everything — a 60% cut on a $60 streamer saves less than 25% off a $1,300 laptop.</p>
   </section>
   <table class="board">
-    <thead><tr><th>#</th><th>Deal</th><th class="num">Sale</th><th class="num">Usual</th><th class="num">Saved</th><th class="num">Off</th></tr></thead>
+    <thead><tr><th>#</th><th>Deal</th><th class="num">Sale</th><th class="num">Usual</th><th class="num">Saved</th><th class="num">Off</th><th>Verdict</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
