@@ -1,7 +1,7 @@
-// Doorbuster Board v2 — Black Friday Deal Finder 2026.
+// Doorbuster Board v3 — Black Friday Deal Finder 2026.
 // Hash-routed static app over data.js: no network, no storage, filters in memory.
-// Revision goal: every deal card shows product, store, sale vs usual price,
-// discount, store link, check date and an honest verdict at a glance.
+// v3: every v2 price re-checked live on Sat 28 Nov 2026, board grown past 60 deals,
+// and a cross-store Compare view for products on sale at several stores at once.
 
 import { DEALS, STORES, CATEGORIES, CHECKED_ON, discountPct, saved } from './data.js';
 
@@ -16,6 +16,14 @@ const esc = (s) =>
 
 const byId = new Map(DEALS.map((d) => [d.id, d]));
 const storeNames = [...new Set(DEALS.map((d) => d.store))].sort();
+
+// Products on sale at more than one store share a `group` key in data.js.
+const groupSizes = new Map();
+for (const d of DEALS) if (d.group) groupSizes.set(d.group, (groupSizes.get(d.group) || 0) + 1);
+const siblingsOf = (d) => (d.group ? DEALS.filter((x) => x.group === d.group).sort((a, b) => a.sale - b.sale) : []);
+
+// End dates are short ("Nov 30"); January ones belong to next year.
+const endsYear = (ends) => (/^(Jan|Feb)\b/.test(ends) ? 2027 : 2026);
 
 // Honest verdict from the two prices the store itself showed: how deep the cut
 // is versus the usual price on the same listing. No invented price history.
@@ -66,6 +74,7 @@ function card(d) {
         <span class="price-save">save ${money(saved(d))}</span>
       </div>
       <span class="verdict-pill ${tier.cls}">${tier.label} &middot; -${pct}%</span>
+      ${d.group && groupSizes.get(d.group) > 1 ? `<a class="compare-hint" href="#/compare">Also at ${groupSizes.get(d.group) - 1} other store${groupSizes.get(d.group) > 2 ? 's' : ''} — compare prices</a>` : ''}
       <div class="card-meta">Checked ${CHECKED_ON} &middot; <span class="src">Source: ${esc(d.store)}</span> &middot; ends ${esc(d.ends)}</div>
       <div class="card-actions">
         <a class="btn solid" href="${d.url}" target="_blank" rel="noopener">View at ${esc(d.store)}</a>
@@ -124,7 +133,7 @@ function homeView() {
   app.innerHTML = `
   <section class="hero">
     <h1>${DEALS.length} real Black Friday deals. <span class="hl">Checked today.</span></h1>
-    <p class="lede">Live Black Friday 2026 offers across ${storeNames.length} stores — each found and price-checked on ${CHECKED_ON}, with sale price, usual price, store link and end date. Sorted biggest % off first.</p>
+    <p class="lede">Live Black Friday 2026 offers across ${storeNames.length} stores — each found and price-checked on ${CHECKED_ON}, with sale price, usual price, store link and end date. Sorted biggest % off first. Same product at several stores? See <a href="#/compare">Compare stores</a>.</p>
     ${statsRow()}
   </section>
   <form class="toolbar" id="toolbar">
@@ -207,6 +216,13 @@ function dealView(id) {
   const v = verdictText(d);
   const storeInfo = STORES.find((s) => s.name === d.store);
   const related = DEALS.filter((x) => x.cat === d.cat && x.id !== d.id).slice(0, 3);
+  const sibs = siblingsOf(d);
+  const compareBox = sibs.length > 1 ? `
+      <h2 class="section">Same product, other stores</h2>
+      <table class="kv">
+        ${sibs.map((x) => `<tr><th>${esc(x.store)}${x.id === d.id ? ' (this one)' : ''}</th><td>${money(x.sale)} &middot; -${discountPct(x)}% &middot; ends ${esc(x.ends)} &middot; <a href="#/deal/${x.id}">details</a></td></tr>`).join('')}
+      </table>
+      <p class="card-meta">Cheapest: ${esc(sibs[0].store)} at ${money(sibs[0].sale)}. Full side-by-side in the <a href="#/compare">Compare view</a>.</p>` : '';
   app.innerHTML = `
   <p class="crumbs"><a href="#/">All deals</a> / ${esc(d.cat)} / ${esc(d.store)}</p>
   <div class="detail">
@@ -220,12 +236,13 @@ function dealView(id) {
         <tr><th>Usual price</th><td>${money(d.usual)}</td></tr>
         <tr><th>You save</th><td>${money(saved(d))} (${pct}% off)</td></tr>
         <tr><th>Store</th><td>${esc(d.store)}</td></tr>
-        <tr><th>Offer ends</th><td>${esc(d.ends)}, 2026</td></tr>
+        <tr><th>Offer ends</th><td>${esc(d.ends)}, ${endsYear(d.ends)}</td></tr>
         <tr><th>Price checked</th><td>${CHECKED_ON}</td></tr>
         <tr><th>Price source</th><td>${esc(d.store)} listing, checked ${CHECKED_ON}</td></tr>
         ${storeInfo ? `<tr><th>Store sale window</th><td>${esc(storeInfo.window)}</td></tr>` : ''}
       </table>
       <div class="taglist">${d.tags.map((t) => `<span>#${esc(t)}</span>`).join('')}</div>
+      ${compareBox}
       ${related.length ? `<h2 class="section">More in ${esc(d.cat)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${related.map(card).join('')}</div>` : ''}
     </div>
     <aside class="buybox">
@@ -328,6 +345,46 @@ function guideView() {
   </div>`;
 }
 
+// ---------- compare stores ----------
+
+function compareView() {
+  const byGroup = new Map();
+  for (const d of DEALS) {
+    if (!d.group) continue;
+    if (!byGroup.has(d.group)) byGroup.set(d.group, []);
+    byGroup.get(d.group).push(d);
+  }
+  const groups = [...byGroup.values()]
+    .filter((g) => g.length > 1)
+    .map((g) => g.sort((a, b) => a.sale - b.sale))
+    .sort((a, b) => saved(b[0]) - saved(a[0]));
+  const blocks = groups.map((g) => {
+    const v = verdictText(g[0]);
+    const rows = g.map((d, i) => `<tr>
+        <td>${esc(d.store)}${i === 0 ? ' <span class="lowest-tag">Lowest</span>' : ''}</td>
+        <td class="num">${money(d.sale)}</td>
+        <td class="num" style="color:var(--ink-dim);text-decoration:line-through">${money(d.usual)}</td>
+        <td class="num"><span class="pct-badge">-${discountPct(d)}%</span></td>
+        <td>${esc(d.ends)}, ${endsYear(d.ends)}</td>
+        <td><a href="#/deal/${d.id}">Details</a> &middot; <a href="${d.url}" target="_blank" rel="noopener">View deal</a></td>
+      </tr>`).join('');
+    return `<section class="compare-card">
+      <h2>${esc(g[0].name)}</h2>
+      <table class="board compare-table">
+        <thead><tr><th>Store</th><th class="num">Price</th><th class="num">Usual</th><th class="num">Off</th><th>Ends</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p class="compare-note"><b>${v.head}</b> Cheapest at ${esc(g[0].store)} (${money(g[0].sale)}, -${discountPct(g[0])}%). Prices checked ${CHECKED_ON} — the cheapest price with the shortest window is not always the best buy; check the end dates.</p>
+    </section>`;
+  }).join('');
+  app.innerHTML = `
+  <section class="hero">
+    <h1>Compare <span class="hl">stores</span></h1>
+    <p class="lede">${groups.length} products are on sale at more than one tracked store right now. Side by side, cheapest first — every price re-checked ${CHECKED_ON}. Everything else lives on the <a href="#/">all-deals board</a>.</p>
+  </section>
+  ${blocks}`;
+}
+
 // ---------- router ----------
 
 function route() {
@@ -336,6 +393,7 @@ function route() {
   window.scrollTo(0, 0);
   if (parts[0] === 'deal' && parts[1]) return dealView(parts[1]);
   if (parts[0] === 'top') return topView();
+  if (parts[0] === 'compare') return compareView();
   if (parts[0] === 'stores') return storesView();
   if (parts[0] === 'store' && parts[1]) return storeView(decodeURIComponent(parts[1]));
   if (parts[0] === 'guide') return guideView();
