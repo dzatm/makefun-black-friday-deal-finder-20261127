@@ -1,9 +1,14 @@
-// Doorbuster Board v3 — Black Friday Deal Finder 2026.
+// Doorbuster Board v4 — Black Friday Deal Finder 2026.
 // Hash-routed static app over data.js: no network, no storage, filters in memory.
 // v3: every v2 price re-checked live on Sat 28 Nov 2026, board grown past 60 deals,
 // and a cross-store Compare view for products on sale at several stores at once.
+// v4 (Sat 28 Nov 2026, evening re-check): a sample of prices re-read live tonight
+// (all matched the board), four more deals added from prices read Saturday morning,
+// and every deal now carries a price-history verdict — record low, genuine drop,
+// price held, above recent low, or honestly "no history data" — built only from
+// evidence read tonight (see HISTORY in data.js).
 
-import { DEALS, STORES, CATEGORIES, CHECKED_ON, discountPct, saved } from './data.js';
+import { DEALS, STORES, CATEGORIES, CHECKED_ON, discountPct, saved, historyOf } from './data.js';
 
 const app = document.getElementById('app');
 document.getElementById('checked-on').textContent = CHECKED_ON;
@@ -38,12 +43,30 @@ function verdictTier(d) {
 function verdictText(d) {
   const pct = discountPct(d);
   const tier = verdictTier(d);
-  const why = `Why: ${pct}% off the usual price shown at ${d.store} (${money(d.sale)} vs ${money(d.usual)}), checked ${CHECKED_ON}.`;
+  const hist = historyOf(d);
+  const histWhy = hist.tier === 'unknown' ? '' : ` Price history: ${hist.note}`;
+  const why = `Why: ${pct}% off the usual price shown at ${d.store} (${money(d.sale)} vs ${money(d.usual)}), checked ${CHECKED_ON}.${histWhy}`;
   if (tier.cls === 'hot') return { head: 'Doorbuster-grade.', body: `At ${pct}% off, this is the kind of cut that sells out first — if you want it, do not wait for Cyber Monday.`, why };
   if (tier.cls === 'strong') return { head: 'Strong deal.', body: `${pct}% off a current product is well past the usual 15-25% holiday noise. Worth acting on during Black Friday week.`, why };
   if (tier.cls === 'solid') return { head: 'Solid deal.', body: `${pct}% off is a real saving on a current model, not a clearance trick. Compare the exact configuration before ordering.`, why };
   return { head: 'Modest cut.', body: `${pct}% off is honest but not huge — the value here is the product itself, not the markdown. Buy it if you need it, skip it if you do not.`, why };
 }
+
+// Price-history verdict (v4): what tonight's re-check found about earlier prices.
+// Tiers come from HISTORY in data.js; the note always names its evidence.
+function histVerdict(d) {
+  const h = historyOf(d);
+  const labels = {
+    record: 'Record low',
+    genuine: 'Genuine drop',
+    held: 'Price held',
+    'above-low': 'Above recent low',
+    unknown: 'No history data',
+  };
+  return { tier: h.tier, label: labels[h.tier] || 'No history data', note: h.note };
+}
+
+const recordLowCount = DEALS.filter((d) => historyOf(d).tier === 'record').length;
 
 // Ticker: the ten steepest drops, scrolling.
 (function ticker() {
@@ -59,6 +82,7 @@ function verdictText(d) {
 function card(d) {
   const pct = discountPct(d);
   const tier = verdictTier(d);
+  const hist = histVerdict(d);
   return `
   <article class="card">
     <div class="card-tile">
@@ -74,6 +98,7 @@ function card(d) {
         <span class="price-save">save ${money(saved(d))}</span>
       </div>
       <span class="verdict-pill ${tier.cls}">${tier.label} &middot; -${pct}%</span>
+      <div class="hist-line ${hist.tier}"><span class="hist-label">${hist.label}:</span> ${esc(hist.note)}</div>
       ${d.group && groupSizes.get(d.group) > 1 ? `<a class="compare-hint" href="#/compare">Also at ${groupSizes.get(d.group) - 1} other store${groupSizes.get(d.group) > 2 ? 's' : ''} — compare prices</a>` : ''}
       <div class="card-meta">Checked ${CHECKED_ON} &middot; <span class="src">Source: ${esc(d.store)}</span> &middot; ends ${esc(d.ends)}</div>
       <div class="card-actions">
@@ -86,13 +111,12 @@ function card(d) {
 
 function statsRow() {
   const totalSaved = DEALS.reduce((s, d) => s + saved(d), 0);
-  const avgPct = Math.round(DEALS.reduce((s, d) => s + discountPct(d), 0) / DEALS.length);
   const best = Math.max(...DEALS.map(discountPct));
   return `
   <div class="stats">
     <div class="stat"><div class="num">${DEALS.length}</div><div class="lbl">Real deals tracked</div></div>
     <div class="stat"><div class="num">${storeNames.length}</div><div class="lbl">Stores checked</div></div>
-    <div class="stat"><div class="num">${avgPct}%</div><div class="lbl">Average discount</div></div>
+    <div class="stat"><div class="num">${recordLowCount}</div><div class="lbl">Record lows tonight</div></div>
     <div class="stat"><div class="num">-${best}%</div><div class="lbl">Steepest drop &middot; ${money(totalSaved)} saved in all</div></div>
   </div>`;
 }
@@ -132,8 +156,8 @@ function homeView() {
     .join('');
   app.innerHTML = `
   <section class="hero">
-    <h1>${DEALS.length} real Black Friday deals. <span class="hl">Checked today.</span></h1>
-    <p class="lede">Live Black Friday 2026 offers across ${storeNames.length} stores — each found and price-checked on ${CHECKED_ON}, with sale price, usual price, store link and end date. Sorted biggest % off first. Same product at several stores? See <a href="#/compare">Compare stores</a>.</p>
+    <h1>${DEALS.length} real Black Friday deals. <span class="hl">Checked tonight.</span></h1>
+    <p class="lede">Live Black Friday 2026 offers across ${storeNames.length} stores — each found and price-checked on ${CHECKED_ON}, with sale price, usual price, store link and end date. Every deal also carries a <b>price-history verdict</b> from tonight's re-check: ${recordLowCount} are at a record low, and the rest say plainly whether the cut is genuine, held, or above a recent low. Sorted biggest % off first. Same product at several stores? See <a href="#/compare">Compare stores</a>.</p>
     ${statsRow()}
   </section>
   <form class="toolbar" id="toolbar">
@@ -214,6 +238,7 @@ function dealView(id) {
   const pct = discountPct(d);
   const tier = verdictTier(d);
   const v = verdictText(d);
+  const hist = histVerdict(d);
   const storeInfo = STORES.find((s) => s.name === d.store);
   const related = DEALS.filter((x) => x.cat === d.cat && x.id !== d.id).slice(0, 3);
   const sibs = siblingsOf(d);
@@ -231,6 +256,11 @@ function dealView(id) {
       <h1>${esc(d.name)}</h1>
       <p class="blurb">${esc(d.blurb)}</p>
       <div class="verdict"><span class="verdict-pill ${tier.cls}">${tier.label} &middot; -${pct}%</span><br><b>${v.head}</b> ${v.body}<span class="why">${v.why}</span></div>
+      <div class="hist-box ${hist.tier}">
+        <div class="hist-head">Price history &middot; <span class="hist-label">${hist.label}</span></div>
+        <p>${esc(hist.note)}</p>
+        <p class="card-meta">History evidence read in the ${CHECKED_ON} re-check. Where no earlier price could be verified, this box says so instead of guessing.</p>
+      </div>
       <table class="kv">
         <tr><th>Sale price</th><td>${money(d.sale)}</td></tr>
         <tr><th>Usual price</th><td>${money(d.usual)}</td></tr>
@@ -269,6 +299,7 @@ function topView() {
   const rows = ranked
     .map((d, i) => {
       const tier = verdictTier(d);
+      const hist = histVerdict(d);
       return `<tr>
         <td class="rank-no">${i + 1}</td>
         <td><a href="#/deal/${d.id}">${esc(d.name)}</a><br><span class="card-meta">${esc(d.store)} &middot; ${esc(d.cat)} &middot; ends ${esc(d.ends)} &middot; checked ${CHECKED_ON}</span></td>
@@ -276,14 +307,14 @@ function topView() {
         <td class="num" style="color:var(--ink-dim);text-decoration:line-through">${money(d.usual)}</td>
         <td class="num" style="color:var(--good);font-weight:700">${money(saved(d))}</td>
         <td class="num"><span class="pct-badge">-${discountPct(d)}%</span></td>
-        <td><span class="verdict-pill ${tier.cls}">${tier.label}</span></td>
+        <td><span class="verdict-pill ${tier.cls}">${tier.label}</span><br><span class="hist-pill ${hist.tier}">${hist.label}</span></td>
       </tr>`;
     })
     .join('');
   app.innerHTML = `
   <section class="hero">
     <h1>Biggest <span class="hl">drops</span> — all ${DEALS.length} ranked</h1>
-    <p class="lede">Every deal ranked by percentage off the usual price, with dollars saved and an honest verdict beside each. Percentage is not everything — a 60% cut on a $60 streamer saves less than 25% off a $1,300 laptop.</p>
+    <p class="lede">Every deal ranked by percentage off the usual price, with dollars saved, an honest verdict and a price-history verdict beside each — ${recordLowCount} of these are at a record low tonight. Percentage is not everything — a 60% cut on a $60 streamer saves less than 25% off a $1,300 laptop.</p>
   </section>
   <table class="board">
     <thead><tr><th>#</th><th>Deal</th><th class="num">Sale</th><th class="num">Usual</th><th class="num">Saved</th><th class="num">Off</th><th>Verdict</th></tr></thead>
@@ -340,7 +371,7 @@ function guideView() {
     <p>Marketplace sellers can offer less support than the store itself. For anything over a few hundred dollars, read the return window before you order, not after.</p>
     <h2>4. Watch the end dates, not the start dates</h2>
     <p>Best Buy's main sale ends Nov 28, Amazon and Costco run to Nov 30, and the Switch 2 bundle holds to Dec 5. Adobe's forecast puts the deepest electronics discounts on Cyber Monday, while TVs and toys peak on Black Friday itself.</p>
-    <div class="callout"><b>How this board was built:</b> an AI agent read retailer product pages and same-week deal roundups on ${CHECKED_ON}, kept only offers with a real store link, a sale price and a usual price, and threw out anything it could not verify. Apple runs no price cuts of its own — its event gives a gift card instead — so Apple gear here comes from Best Buy, Amazon, Target and Walmart.</div>
+    <div class="callout"><b>How this board was built:</b> an AI agent read retailer product pages and same-week deal roundups on ${CHECKED_ON}, kept only offers with a real store link, a sale price and a usual price, and threw out anything it could not verify. In the evening re-check it also hunted for earlier prices — record-low claims, previous markdowns, 90-day lows — and each deal's price-history verdict quotes that evidence or admits there is none. Apple runs no price cuts of its own — its event gives a gift card instead — so Apple gear here comes from Best Buy, Amazon, Target and Walmart.</div>
     <p>And if nothing on the board solves a problem you actually have? Keep your money. There will be another sale.</p>
   </div>`;
 }

@@ -649,3 +649,71 @@ h2.section {
   .compare-card { padding: 12px 10px 10px; }
   .compare-card h2 { font-size: 17px; }
 }
+
+/* ---------- price-history verdicts (v4) ---------- */
+
+.hist-line {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-dim);
+  border-left: 3px solid var(--line);
+  padding-left: 8px;
+}
+
+.hist-line .hist-label { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; }
+
+.hist-line.record { border-left-color: var(--good); }
+.hist-line.record .hist-label { color: var(--good); }
+.hist-line.genuine { border-left-color: #7ee2a8; }
+.hist-line.genuine .hist-label { color: #7ee2a8; }
+.hist-line.held .hist-label { color: var(--ink-dim); }
+.hist-line.above-low { border-left-color: var(--warn); }
+.hist-line.above-low .hist-label { color: var(--warn); }
+.hist-line.unknown { font-style: italic; }
+.hist-line.unknown .hist-label { color: var(--ink-dim); font-style: normal; }
+
+.hist-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--line);
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  font-size: 14.5px;
+}
+
+.hist-box p { margin: 6px 0; }
+
+.hist-box .hist-head {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+}
+
+.hist-box.record { border-left-color: var(--good); }
+.hist-box.record .hist-label { color: var(--good); }
+.hist-box.genuine { border-left-color: #7ee2a8; }
+.hist-box.genuine .hist-label { color: #7ee2a8; }
+.hist-box.above-low { border-left-color: var(--warn); }
+.hist-box.above-low .hist-label { color: var(--warn); }
+.hist-box.unknown { font-style: italic; }
+.hist-box.unknown .hist-head, .hist-box.unknown .card-meta { font-style: normal; }
+
+.hist-pill {
+  display: inline-block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.hist-pill.record { color: var(--good); border-color: var(--good); }
+.hist-pill.genuine { color: #7ee2a8; border-color: #7ee2a8; }
+.hist-pill.above-low { color: var(--warn); border-color: var(--warn); }

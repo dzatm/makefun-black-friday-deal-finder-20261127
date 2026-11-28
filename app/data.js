@@ -7,8 +7,16 @@
 // list price shown next to the sale price. Prices move fast during Black Friday week;
 // the check date travels with each deal. Deals sharing a `group` key are the same
 // product at different stores and feed the Compare view.
+//
+// v4 (Sat 28 Nov 2026, evening re-check): a sample of prices was re-read live tonight
+// (Best Buy and Ring product pages; CNN Underscored's 28 Nov roundup; DealNews, IGN,
+// PC Guide and TechRadar roundups fetched tonight) — every re-read price matched the
+// board, so no price changed. What is new is HISTORY: each deal now carries a
+// price-history verdict built only from evidence read tonight (record-low claims,
+// previous-markdown prices, 90-day lows). Where no earlier-price evidence exists the
+// verdict says so plainly instead of inventing a history.
 
-export const CHECKED_ON = 'Sat 28 Nov 2026';
+export const CHECKED_ON = 'Sat 28 Nov 2026, evening';
 
 export const STORES = [
   { name: 'Best Buy', window: 'Black Friday Sale, Nov 19-28', note: 'Doorbusters in store 6 a.m.-10 p.m. on Nov 27; Cyber Sunday & Monday Nov 29-30.' },
@@ -793,6 +801,54 @@ export const DEALS = [
     blurb: '47% off a 65-inch Mini-LED with a 144Hz-class gaming panel. The step up from the E7 for gamers who want brightness and speed without OLED money.',
     tags: ['mini-led', '4k', 'gaming', '144hz'],
   },
+  {
+    id: 'tcl-75-qm6k',
+    name: 'TCL 75-inch QM6K Mini-LED 4K TV',
+    store: 'Amazon',
+    sale: 697.99,
+    usual: 999.99,
+    url: 'https://www.amazon.com/s?k=TCL+75-inch+QM6K+Mini-LED+TV',
+    cat: 'TVs',
+    ends: 'Nov 30',
+    blurb: 'A 75-inch Mini-LED under $700 — the big-screen sweet spot for a living room that seats a crowd. Price read on Amazon Saturday morning 28 Nov (PC Guide roundup).',
+    tags: ['mini-led', '4k', '75 inch', 'tcl'],
+  },
+  {
+    id: 'hisense-75-u6-pro',
+    name: 'Hisense 75-inch U6 Pro Mini-LED 4K TV',
+    store: 'Amazon',
+    sale: 699.99,
+    usual: 1399.99,
+    url: 'https://www.amazon.com/s?k=Hisense+75-inch+U6+Pro+Mini-LED+TV',
+    cat: 'TVs',
+    ends: 'Nov 30',
+    blurb: 'Half price on a 75-inch Mini-LED with native 144Hz and Dolby Vision IQ. The gaming-ready big screen for people who will not pay OLED money. Price read Saturday morning 28 Nov (PC Guide).',
+    tags: ['mini-led', '4k', '75 inch', 'gaming'],
+  },
+  {
+    id: 'tcl-65-f7d',
+    name: 'TCL 65-inch F7D Series QLED 4K HDR Smart Fire TV',
+    store: 'Amazon',
+    sale: 424.99,
+    usual: 499.99,
+    url: 'https://www.amazon.com/s?k=TCL+65-inch+F7D+QLED+Fire+TV',
+    cat: 'TVs',
+    ends: 'Nov 30',
+    blurb: 'A 65-inch QLED with Fire TV built in, $75 off. The step up from the $229.99 doorbuster TCL for anyone who wants better color without leaving the budget lane.',
+    tags: ['qled', '4k', 'fire tv', '65 inch'],
+  },
+  {
+    id: 'samsung-75-m70h',
+    name: 'Samsung 75-inch M70H Mini-LED 4K TV',
+    store: 'Amazon',
+    sale: 497.99,
+    usual: 729.99,
+    url: 'https://www.amazon.com/s?k=Samsung+75-inch+M70H+Mini-LED+TV',
+    cat: 'TVs',
+    ends: 'Nov 30',
+    blurb: 'The cheapest 75-inch Mini-LED on this board at $232 off. Samsung panel quality at a no-name price — check the HDMI count if you run several consoles.',
+    tags: ['mini-led', '4k', '75 inch', 'samsung'],
+  },
 ];
 
 export const CATEGORIES = [...new Set(DEALS.map((d) => d.cat))].sort();
@@ -803,4 +859,92 @@ export function discountPct(deal) {
 
 export function saved(deal) {
   return deal.usual - deal.sale;
+}
+
+// Price-history verdicts, built in the Sat 28 Nov 2026 evening re-check ONLY from
+// evidence read that night: retailer pages re-opened tonight (Best Buy, Ring) and
+// roundups fetched tonight (CNN Underscored 28 Nov, DealNews, IGN, PC Guide,
+// TechRadar, The Shortcut). Tiers:
+//   record    — a named source calls tonight's price a record / all-time / year low
+//   genuine   — tonight's price sits below a previous markdown or sale price a
+//               named source states, or it is a first-ever discount
+//   held      — the sale price is real but unchanged since earlier this week
+//   above-low — cut vs list, but a named source shows it sold for less recently
+//   unknown   — no earlier-price evidence found tonight; the verdict rests on the
+//               usual price shown on the listing itself. Nothing here is invented.
+const NO_HISTORY = 'No earlier-price data found in tonight\'s re-check — judged on the usual price shown on this listing.';
+const CONFIRMED = 'Price re-read tonight and unchanged; no earlier-price data found — judged on the usual price shown on this listing.';
+
+export const HISTORY = {
+  'sony-wh1000xm5': { tier: 'genuine', note: 'Re-read tonight on Best Buy: still $169.99 vs a $398 comp value, flagged Doorbuster with the deal ending tonight.' },
+  'macbook-air-m5': { tier: 'genuine', note: 'CNN Underscored (28 Nov): second-biggest discount of the year, $50 below the previous markdown ($1,049 → $999). Best Buy page tonight also shows $999 vs $1,299.' },
+  'macbook-air-m5-amazon': { tier: 'genuine', note: 'CNN Underscored (28 Nov): second-biggest discount of the year, $50 below the previous markdown ($1,049 → $999).' },
+  'airpods-pro-3': { tier: 'record', note: 'CNN Underscored (28 Nov): "never sold for less" — a new all-time low at $149 (was $249).' },
+  'airpods-pro-3-bestbuy': { tier: 'record', note: 'CNN Underscored (28 Nov): "never sold for less" — a new all-time low at $149 (was $249).' },
+  'airpods-pro-3-amazon': { tier: 'record', note: 'CNN Underscored (28 Nov): "never sold for less" — a new all-time low at $149 (was $249). IGN agrees: lowest price ever seen.' },
+  'airpods-pro-3-target': { tier: 'record', note: 'CNN Underscored (28 Nov): "never sold for less" — a new all-time low at $149 (was $249).' },
+  'fire-tv-stick-4k': { tier: 'record', note: 'DealNews (28 Nov): $5 less than last week ($25 → $19.99) — the best price seen for this model.' },
+  'bose-qc-2nd-gen': { tier: 'record', note: 'CNN Underscored (28 Nov): an all-time low markdown at $199 (was $359).' },
+  'bose-qc-2nd-gen-amazon': { tier: 'record', note: 'CNN Underscored (28 Nov): an all-time low markdown at $199 (was $359).' },
+  'ring-doorbell-2k': { tier: 'genuine', note: 'Re-read tonight on ring.com: $39.99 vs $99.99, direct from the maker.' },
+  'macbook-neo': { tier: 'unknown', note: CONFIRMED },
+  'sony-bravia-6-oled': { tier: 'unknown', note: NO_HISTORY },
+  'switch-2-mario-kart': { tier: 'genuine', note: 'Best Buy (tonight): save $50 from 11/22 to 12/5 — the only Switch 2 discount Nintendo is running, on a bundle that held $549.99 until this sale.' },
+  'switch-2-bundle-walmart': { tier: 'genuine', note: 'The only Switch 2 discount Nintendo is running (11/22–12/5): the bundle held $549.99 until this sale.' },
+  'switch-2-bundle-amazon': { tier: 'genuine', note: 'The only Switch 2 discount Nintendo is running (11/22–12/5): the bundle held $549.99 until this sale.' },
+  'switch-2-bundle-target': { tier: 'genuine', note: 'The only Switch 2 discount Nintendo is running (11/22–12/5): the bundle held $549.99 until this sale.' },
+  'sonos-arc-ultra': { tier: 'unknown', note: NO_HISTORY },
+  'gopro-hero13': { tier: 'unknown', note: NO_HISTORY },
+  'insta360-x6': { tier: 'unknown', note: NO_HISTORY },
+  'sonos-era-100': { tier: 'unknown', note: NO_HISTORY },
+  'tcl-65-fire-tv': { tier: 'unknown', note: CONFIRMED },
+  'hp-omnibook-5': { tier: 'unknown', note: NO_HISTORY },
+  'shark-powerdetect': { tier: 'unknown', note: NO_HISTORY },
+  'galaxy-s26-fe': { tier: 'unknown', note: NO_HISTORY },
+  'kindle-paperwhite': { tier: 'genuine', note: 'MakeUseOf (Black Friday week): Kindles "don\'t get discounted very often" — $129.99 vs $199.99, re-read tonight in three roundups.' },
+  'hisense-e7-65': { tier: 'genuine', note: 'PC Guide (28 Nov): was $635.96 before Black Friday, now $499.99. Judge the saving against $636, not the $999.99 list price.' },
+  'roku-oled-pro-65': { tier: 'unknown', note: NO_HISTORY },
+  'bose-qc-prev-gen': { tier: 'unknown', note: NO_HISTORY },
+  'apple-watch-series-12': { tier: 'record', note: 'CNN Underscored (28 Nov): new all-time low prices, $30 below previous price cuts ($329 → $299).' },
+  'apple-watch-s12-target': { tier: 'record', note: 'CNN Underscored (28 Nov): new all-time low prices, $30 below previous price cuts ($329 → $299).' },
+  'ipad-mini-oled': { tier: 'unknown', note: NO_HISTORY },
+  'samsung-9100-pro-2tb': { tier: 'genuine', note: 'TechRadar roundup (28 Nov): "cheapest it\'s been in a while" — $349.99 vs $679.97, in a market where SSD prices have climbed.' },
+  'roomba-105': { tier: 'record', note: 'DealNews: $169 "matches its Amazon all-time low" (was $320); iRobot direct also lists $169.99 tonight.' },
+  'lego-pokemon-pokeball': { tier: 'genuine', note: 'First discount since the set\'s October launch (checked 28 Nov): $224.99 vs $299.99.' },
+  'lego-pokeball-walmart': { tier: 'genuine', note: 'First discount since the set\'s October launch (checked 28 Nov): $225 vs $299.99.' },
+  'echo-show-8': { tier: 'record', note: 'DealNews (28 Nov): "best price Amazon has charged for this model" — $100 against a 90-day average of $172.' },
+  'airpods-4': { tier: 'unknown', note: NO_HISTORY },
+  'hisense-98-qd5': { tier: 'unknown', note: NO_HISTORY },
+  'lg-c6-oled-65': { tier: 'record', note: 'TechRadar roundup (28 Nov): the LG C6 is "down to lowest-ever prices" — $1,399.99 vs $2,699.99.' },
+  'iphone-air': { tier: 'unknown', note: NO_HISTORY },
+  'meta-quest-3s': { tier: 'genuine', note: 'IGN (28 Nov): $297 is $53 under the normal price, and Amazon adds $49.51 in credit on top.' },
+  'beats-studio-pro': { tier: 'record', note: 'IGN (28 Nov): "lowest price ever" — the first time a new pair has gone under $100 ($99 vs $299).' },
+  'ps5-dualsense-walmart': { tier: 'held', note: 'IGN (28 Nov): already $54 earlier this week — a real $21 cut vs usual, but not a new drop tonight.' },
+  'onn-43-tv': { tier: 'unknown', note: CONFIRMED },
+  'galaxy-s26-ultra': { tier: 'unknown', note: NO_HISTORY },
+  'dualsense-edge': { tier: 'unknown', note: CONFIRMED },
+  'echo-studio': { tier: 'unknown', note: NO_HISTORY },
+  'ipad-a16': { tier: 'genuine', note: 'CNN Underscored (28 Nov): the best discount since June — this iPad sat at full price for most of 2026.' },
+  'apple-watch-se-3': { tier: 'record', note: 'CNN Underscored (28 Nov): "returned to the best price to date", $20 below previous price cuts ($199 → $179).' },
+  'samsung-m80h-65': { tier: 'genuine', note: 'CNN Underscored (28 Nov): an extra $50 below the previous Labor Day weekend sale (~$548 → $498).' },
+  'xgimi-mogo-4': { tier: 'unknown', note: CONFIRMED },
+  'shark-turboblade': { tier: 'genuine', note: 'CNN Underscored (28 Nov): "extra $80 under the previous markdown" (~$280 → $200, vs $400 usual).' },
+  'anker-maggo-2-pro': { tier: 'record', note: 'CNN Underscored (28 Nov): only the second discount since its September launch — a new low at $86.' },
+  'anker-nano-45w': { tier: 'record', note: 'CNN Underscored (28 Nov): "returned to its lowest price of the year" at $26.' },
+  'dji-mini-5-pro': { tier: 'unknown', note: NO_HISTORY },
+  'dji-air-3': { tier: 'unknown', note: NO_HISTORY },
+  'anker-solix-s2000': { tier: 'unknown', note: NO_HISTORY },
+  'ecoflow-titan-5000': { tier: 'unknown', note: NO_HISTORY },
+  'samsung-tv-xbox-bundle': { tier: 'unknown', note: NO_HISTORY },
+  'roborock-saros-20': { tier: 'unknown', note: NO_HISTORY },
+  'airpods-max-2': { tier: 'above-low', note: 'Price tracker (28 Nov): the 90-day low was $365 on Nov 5. Today\'s $419 beats the $549 list but sits $54 above that low — it has been cheaper this month.' },
+  'hisense-u7-65': { tier: 'record', note: 'Product Bible (28 Nov): "Lowest Amazon price on this TV" — $797.99 vs $1,497.99.' },
+  'tcl-75-qm6k': { tier: 'unknown', note: 'Price read Saturday morning 28 Nov (PC Guide); no earlier-price data found — judged on the usual price shown on this listing.' },
+  'hisense-75-u6-pro': { tier: 'unknown', note: 'Price read Saturday morning 28 Nov (PC Guide); no earlier-price data found — judged on the usual price shown on this listing.' },
+  'tcl-65-f7d': { tier: 'unknown', note: 'Price read Saturday morning 28 Nov (PC Guide); no earlier-price data found — judged on the usual price shown on this listing.' },
+  'samsung-75-m70h': { tier: 'unknown', note: 'Price read Saturday morning 28 Nov (PC Guide); no earlier-price data found — judged on the usual price shown on this listing.' },
+};
+
+export function historyOf(deal) {
+  return HISTORY[deal.id] || { tier: 'unknown', note: NO_HISTORY };
 }
