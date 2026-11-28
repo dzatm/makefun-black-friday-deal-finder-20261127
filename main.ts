@@ -1,6 +1,6 @@
 // Hand-in program for the black-friday-deal-finder-01 entry (Node 22, standard library only).
-// The site itself is the static app/ folder beside this file ("Doorbuster Board": 28 real
-// Black Friday 2026 deals with search, filters and per-deal pages). This program copies app/
+// The site itself is the static app/ folder beside this file ("Doorbuster Board": 63 real
+// Black Friday 2026 deals with search, filters, a cross-store compare view and per-deal pages). This program copies app/
 // and screenshots/ into the output directory and writes dossier.json with the vendored make.fun
 // frontend library, using the scorer's caps: dossier text capped at 163840 bytes, at most 4
 // screenshots of at most 262144 bytes each, at most 993 entries in app/ and 16 MiB of app files.
